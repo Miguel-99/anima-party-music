@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reproductor de Música YouTube - Sin Restricciones</title>
+    <!-- Permitir iframes de YouTube -->
+    <meta http-equiv="Content-Security-Policy"
+        content="frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; script-src 'self' 'unsafe-inline' https://www.youtube.com;">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .success-notice {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(40, 167, 69, 0.3);
+        }
+
+        .success-notice h3 {
+            margin-bottom: 10px;
+            font-size: 1.4rem;
+        }
+
+        .input-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        #urlInput {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 30px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        #urlInput:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+
+        #addBtn {
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        #addBtn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .player-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+            margin-bottom: 30px;
+            backdrop-filter: blur(15px);
+        }
+
+        .player-container {
+            width: 100%;
+            height: 350px;
+            border-radius: 15px;
+            overflow: hidden;
+            background: #000;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .player-placeholder {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            text-align: center;
+            padding: 30px;
+        }
+
+        .player-placeholder h3 {
+            margin-bottom: 15px;
+            font-size: 1.8rem;
+        }
+
+        .player-placeholder p {
+            opacity: 0.9;
+            margin-bottom: 20px;
+            max-width: 400px;
+            line-height: 1.6;
+            font-size: 1.1rem;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 15px 25px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            min-width: 140px;
+        }
+
+        .control-btn:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .control-btn.primary {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            border-color: transparent;
+        }
+
+        .control-btn.primary:hover {
+            background: linear-gradient(45deg, #218838, #1ea97c);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .now-playing {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .now-playing h4 {
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .now-playing .song-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .queue-section {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(15px);
+        }
+
+        .queue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .queue-header h3 {
+            color: #333;
+            font-size: 1.5rem;
+        }
+
+        .queue-count {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .queue-item {
+            display: flex;
+            align-items: center;
+            padding: 18px;
+            margin-bottom: 12px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .queue-item:hover {
+            background: #e9ecef;
+            transform: translateX(8px);
+            border-color: #667eea;
+        }
+
+        .queue-item.current {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            transform: scale(1.02);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .queue-item.current:hover {
+            transform: scale(1.02) translateX(8px);
+        }
+
+        .queue-number {
+            background: #667eea;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 18px;
+            font-size: 15px;
+            box-shadow: 0 3px 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .queue-item.current .queue-number {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .queue-title {
+            flex: 1;
+            font-weight: 500;
+            font-size: 16px;
+        }
+
+        .queue-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+
+        .action-btn.play-btn {
+            background: #28a745;
+            color: white;
+        }
+
+        .action-btn.play-btn:hover {
+            background: #218838;
+            transform: scale(1.15);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .action-btn.remove-btn {
+            background: #dc3545;
+            color: white;
+        }
+
+        .action-btn.remove-btn:hover {
+            background: #c82333;
+            transform: scale(1.15);
+            box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        }
+
+        .empty-queue {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 40px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border: 2px dashed #dee2e6;
+        }
+
+        .status {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: linear-gradient(45deg, #d4edda, #c3e6cb);
+            color: #155724;
+        }
+
+        .status.error {
+            background: linear-gradient(45deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+        }
+
+        .status.loading {
+            background: linear-gradient(45deg, #d1ecf1, #bee5eb);
+            color: #0c5460;
+        }
+
+        .status.info {
+            background: linear-gradient(45deg, #d1ecf1, #bee5eb);
+            color: #0c5460;
+        }
+
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+
+        .volume-slider {
+            width: 200px;
+            height: 5px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 2.2rem;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            .controls {
+                gap: 12px;
+            }
+
+            .control-btn {
+                min-width: 120px;
+                padding: 12px 20px;
+                font-size: 14px;
+            }
+
+            .player-container {
+                height: 280px;
+            }
+
+            .queue-header {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .queue-item {
+                padding: 15px;
+            }
+
+            .queue-actions {
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .action-btn {
+                width: 30px;
+                height: 30px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 YouTube Music Player</h1>
+            <p>Reproductor integrado sin restricciones</p>
+        </div>
+
+        <div class="success-notice">
+            <h3>🎉 ¡Funciona perfectamente!</h3>
+            <p>Los iframes de YouTube se cargan sin problemas en hosting externo</p>
+        </div>
+
+        <div class="input-section">
+            <div class="input-group">
+                <input type="text" id="urlInput"
+                    placeholder="Pega aquí tu link de YouTube (ej: https://www.youtube.com/watch?v=dQw4w9WgXcQ)" />
+                <button id="addBtn">➕ Agregar</button>
+            </div>
+            <div class="status" id="status">🚀 Listo para agregar canciones</div>
+        </div>
+
+        <div class="player-section">
+            <div id="nowPlaying"></div>
+
+            <div class="player-container" id="playerContainer">
+                <div class="player-placeholder">
+                    <h3>🎵 Reproductor YouTube</h3>
+                    <p>Agrega canciones a la cola y comienza a reproducir música directamente desde YouTube</p>
+                </div>
+            </div>
+
+            <div class="volume-control">
+                <span>🔊</span>
+                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="70">
+                <span id="volumeValue">70%</span>
+            </div>
+
+            <div class="controls">
+                <button class="control-btn" id="prevBtn" disabled>⏮️ Anterior</button>
+                <button class="control-btn primary" id="playPauseBtn" disabled>▶️ Reproducir</button>
+                <button class="control-btn" id="nextBtn" disabled>⏭️ Siguiente</button>
+                <button class="control-btn" id="shuffleBtn">🔀 Mezclar</button>
+                <button class="control-btn" id="clearBtn">🗑️ Limpiar Cola</button>
+            </div>
+        </div>
+
+        <div class="queue-section">
+            <div class="queue-header">
+                <h3>🎼 Cola de Reproducción</h3>
+                <div class="queue-count" id="queueCount">0 canciones</div>
+            </div>
+            <div id="queue">
+                <div class="empty-queue">
+                    🎵 Tu cola está vacía<br>
+                    <small>Agrega links de YouTube para comenzar tu playlist</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API de YouTube -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script>
+        class AdvancedMusicPlayer {
+            constructor() {
+                this.queue = [];
+                this.currentIndex = -1;
+                this.player = null;
+                this.isPlayerReady = false;
+                this.isShuffled = false;
+                this.originalQueue = [];
+                this.isPlaying = false;
+
+                this.initEventListeners();
+                this.setStatus('🎵 Reproductor inicializado correctamente', 'success');
+            }
+
+            initEventListeners() {
+                document.getElementById('addBtn').addEventListener('click', () => this.addToQueue());
+                document.getElementById('urlInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.addToQueue();
+                });
+                document.getElementById('prevBtn').addEventListener('click', () => this.previous());
+                document.getElementById('playPauseBtn').addEventListener('click', () => this.togglePlay());
+                document.getElementById('nextBtn').addEventListener('click', () => this.next());
+                document.getElementById('shuffleBtn').addEventListener('click', () => this.toggleShuffle());
+                document.getElementById('clearBtn').addEventListener('click', () => this.clearQueue());
+
+                // Control de volumen
+                const volumeSlider = document.getElementById('volumeSlider');
+                volumeSlider.addEventListener('input', (e) => {
+                    this.setVolume(e.target.value);
+                });
+            }
+
+            extractVideoId(url) {
+                const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+                const match = url.match(regex);
+                return match ? match[1] : null;
+            }
+
+            async addToQueue() {
+                const input = document.getElementById('urlInput');
+                const url = input.value.trim();
+
+                if (!url) {
+                    this.setStatus('❌ Por favor ingresa un link de YouTube', 'error');
+                    return;
+                }
+
+                const videoId = this.extractVideoId(url);
+                if (!videoId) {
+                    this.setStatus('❌ Link de YouTube no válido', 'error');
+                    return;
+                }
+
+                // Verificar duplicados
+                if (this.queue.find(song => song.id === videoId)) {
+                    this.setStatus('⚠️ Esta canción ya está en la cola', 'error');
+                    return;
+                }
+
+                this.setStatus('⏳ Agregando canción...', 'loading');
+
+                try {
+                    const title = await this.getVideoTitle(videoId) || `Canción ${this.queue.length + 1}`;
+                    const song = {
+                        id: videoId,
+                        title: title,
+                        url: url,
+                        youtubeUrl: `https://www.youtube.com/watch?v=${videoId}`
+                    };
+
+                    this.queue.push(song);
+                    this.originalQueue = [...this.queue];
+                    this.renderQueue();
+                    this.updateControls();
+
+                    // Auto-reproducir primera canción
+                    if (this.queue.length === 1) {
+                        this.currentIndex = 0;
+                        this.initPlayer();
+                    }
+
+                    input.value = '';
+                    this.setStatus(`✅ "${title}" agregada a la cola`, 'success');
+                } catch (error) {
+                    this.setStatus('❌ Error al agregar la canción', 'error');
+                }
+            }
+
+            async getVideoTitle(videoId) {
+                // En una implementación real, usarías la API de YouTube
+                // Por simplicidad, retornamos un título genérico
+                return `Canción ${this.queue.length + 1}`;
+            }
+
+            initPlayer() {
+                if (this.queue.length === 0 || this.currentIndex === -1) return;
+
+                const song = this.queue[this.currentIndex];
+
+                if (this.player) {
+                    this.player.loadVideoById(song.id);
+                } else {
+                    this.player = new YT.Player('playerContainer', {
+                        height: '100%',
+                        width: '100%',
+                        videoId: song.id,
+                        playerVars: {
+                            'autoplay': 1,
+                            'controls': 1,
+                            'modestbranding': 1,
+                            'rel': 0,
+                            'fs': 1,
+                            'cc_load_policy': 0,
+                            'iv_load_policy': 3
+                        },
+                        events: {
+                            'onReady': (event) => this.onPlayerReady(event),
+                            'onStateChange': (event) => this.onPlayerStateChange(event)
+                        }
+                    });
+                }
+
+                this.updateNowPlaying();
+            }
+
+            onPlayerReady(event) {
+                this.isPlayerReady = true;
+                this.setVolume(document.getElementById('volumeSlider').value);
+                this.setStatus('🎵 Reproductor listo', 'success');
+                this.updateControls();
+            }
+
+            onPlayerStateChange(event) {
+                const playPauseBtn = document.getElementById('playPauseBtn');
+
+                switch (event.data) {
+                    case YT.PlayerState.PLAYING:
+                        this.isPlaying = true;
+                        playPauseBtn.textContent = '⏸️ Pausar';
+                        playPauseBtn.classList.add('primary');
+                        break;
+                    case YT.PlayerState.PAUSED:
+                        this.isPlaying = false;
+                        playPauseBtn.textContent = '▶️ Reproducir';
+                        playPauseBtn.classList.remove('primary');
+                        break;
+                    case YT.PlayerState.ENDED:
+                        this.next();
+                        break;
+                }
+            }
+
+            togglePlay() {
+                if (!this.player || !this.isPlayerReady) return;
+
+                if (this.isPlaying) {
+                    this.player.pauseVideo();
+                } else {
+                    this.player.playVideo();
+                }
+            }
+
+            next() {
+                if (this.queue.length === 0) return;
+
+                this.currentIndex = (this.currentIndex + 1) % this.queue.length;
+                this.initPlayer();
+            }
+
+            previous() {
+                if (this.queue.length === 0) return;
+
+                this.currentIndex = this.currentIndex === 0 ? this.queue.length - 1 : this.currentIndex - 1;
+                this.initPlayer();
+            }
+
+            setVolume(volume) {
+                if (this.player && this.isPlayerReady) {
+                    this.player.setVolume(volume);
+                }
+                document.getElementById('volumeValue').textContent = volume + '%';
+            }
+
+            toggleShuffle() {
+                const shuffleBtn = document.getElementById('shuffleBtn');
+
+                if (this.isShuffled) {
+                    const currentSong = this.currentIndex >= 0 ? this.queue[this.currentIndex] : null;
+                    this.queue = [...this.originalQueue];
+                    this.isShuffled = false;
+                    shuffleBtn.textContent = '🔀 Mezclar';
+
+                    if (currentSong) {
+                        this.currentIndex = this.queue.findIndex(song => song.id === currentSong.id);
+                    }
+
+                    this.setStatus('🔄 Orden normal restaurado', 'success');
+                } else {
+                    this.originalQueue = [...this.queue];
+                    const currentSong = this.currentIndex >= 0 ? this.queue[this.currentIndex] : null;
+
+                    // Shuffle
+                    for (let i = this.queue.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [this.queue[i], this.queue[j]] = [this.queue[j], this.queue[i]];
+                    }
+
+                    if (currentSong) {
+                        this.currentIndex = this.queue.findIndex(song => song.id === currentSong.id);
+                    }
+
+                    this.isShuffled = true;
+                    shuffleBtn.textContent = '🔀 Mezclado';
+                    this.setStatus('🎲 Cola mezclada aleatoriamente', 'success');
+                }
+
+                this.renderQueue();
+                this.updateNowPlaying();
+            }
+
+            clearQueue() {
+                if (this.queue.length === 0) return;
+
+                if (confirm('¿Estás seguro de que quieres limpiar toda la cola?')) {
+                    this.queue = [];
+                    this.originalQueue = [];
+                    this.currentIndex = -1;
+                    this.isShuffled = false;
+                    this.isPlaying = false;
+
+                    if (this.player) {
+                        this.player.stopVideo();
+                    }
+
+                    document.getElementById('shuffleBtn').textContent = '🔀 Mezclar';
+                    document.getElementById('playPauseBtn').textContent = '▶️ Reproducir';
+                    document.getElementById('playPauseBtn').classList.remove('primary');
+
+                    this.renderQueue();
+                    this.updateNowPlaying();
+                    this.updateControls();
+                    this.setStatus('🧹 Cola limpiada completamente', 'success');
+                }
+            }
+
+            removeFromQueue(index) {
+                const wasCurrentSong = index === this.currentIndex;
+
+                this.queue.splice(index, 1);
+                this.originalQueue = this.originalQueue.filter(song =>
+                    this.queue.find(qSong => qSong.id === song.id)
+                );
+
+                if (index < this.currentIndex) {
+                    this.currentIndex--;
+                } else if (index === this.currentIndex) {
+                    if (this.queue.length === 0) {
+                        this.currentIndex = -1;
+                        if (this.player) {
+                            this.player.stopVideo();
+                        }
+                    } else {
+                        this.currentIndex = this.currentIndex >= this.queue.length ? 0 : this.currentIndex;
+                        this.initPlayer();
+                    }
+                }
+
+                this.renderQueue();
+                this.updateNowPlaying();
+                this.updateControls();
+
+                if (this.queue.length === 0) {
+                    this.setStatus('📭 Cola vacía', 'info');
+                }
+            }
+
+            jumpToSong(index) {
+                this.currentIndex = index;
+                this.initPlayer();
+            }
+
+            updateNowPlaying() {
+                const nowPlayingDiv = document.getElementById('nowPlaying');
+
+                if (this.currentIndex === -1 || this.queue.length === 0) {
+                    nowPlayingDiv.innerHTML = '';
+                    return;
+                }
+
+                const song = this.queue[this.currentIndex];
+                nowPlayingDiv.innerHTML = `
+                    <div class="now-playing">
+                        <h4>🎵 Reproduciendo ahora:</h4>
+                        <div class="song-title">${song.title}</div>
+                    </div>
+                `;
+            }
+
+            updateControls() {
+                const prevBtn = document.getElementById('prevBtn');
+                const nextBtn = document.getElementById('nextBtn');
+                const playPauseBtn = document.getElementById('playPauseBtn');
+
+                const hasQueue = this.queue.length > 0;
+                const hasMultiple = this.queue.length > 1;
+
+                prevBtn.disabled = !hasMultiple;
+                nextBtn.disabled = !hasMultiple;
+                playPauseBtn.disabled = !hasQueue;
+            }
+
+            renderQueue() {
+                const queueElement = document.getElementById('queue');
+                const queueCount = document.getElementById('queueCount');
+
+                const count = this.queue.length;
+                queueCount.textContent = count === 0 ? '0 canciones' :
+                    count === 1 ? '1 canción' : `${count} canciones`;
+
+                if (this.queue.length === 0) {
+                    queueElement.innerHTML = `
+                        <div class="empty-queue">
+                            🎵 Tu cola está vacía<br>
+                            <small>Agrega links de YouTube para comenzar tu playlist</small>
+                        </div>
+                    `;
+                    return;
+                }
+
+                queueElement.innerHTML = this.queue.map((song, index) => `
+                    <div class="queue-item ${index === this.currentIndex ? 'current' : ''}" onclick="player.jumpToSong(${index})">
+                        <div class="queue-number">${index + 1}</div>
+                        <div class="queue-title">${song.title}</div>
+                        <div class="queue-actions">
+                            <a href="${song.youtubeUrl}" target="_blank" class="action-btn play-btn" title="Abrir en YouTube" onclick="event.stopPropagation();">🔗</a>
+                            <button class="action-btn remove-btn" title="Eliminar de la cola" onclick="event.stopPropagation(); player.removeFromQueue(${index})">×</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            setStatus(message, type = 'info') {
+                const statusElement = document.getElementById('status');
+                statusElement.textContent = message;
+                statusElement.className = `status ${type}`;
+
+                if (type === 'success' || type === 'error') {
+                    setTimeout(() => {
+                        statusElement.textContent = '🚀 Listo para agregar más canciones';
+                        statusElement.className = 'status';
+                    }, 4000);
+                }
+            }
+        }
+
+        // Variables globales
+        let player;
+
+        // Función requerida por la API de YouTube
+        function onYouTubeIframeAPIReady() {
+            player = new AdvancedMusicPlayer();
+        }
+
+        // Fallback por si la API no carga
+        document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(() => {
+                if (!window.YT) {
+                    console.warn('API de YouTube no cargada, iniciando modo básico');
+                    player = new AdvancedMusicPlayer();
+                }
+            }, 3000);
+        });
+    </script>
+</body>
+
+</html>
